@@ -91,26 +91,26 @@
 </head>
 <body>
     <h1>Авторизация</h1>
-    
+
     <div id="error"></div>
-    
+
     <div class="role-selector">
         <button id="userBtn" class="active">Пользователь</button>
         <button id="adminBtn">Администратор</button>
     </div>
-    
+
     <form id="loginForm">
         <input type="hidden" id="loginType" value="user">
         <input type="text" id="login" placeholder="Логин" required>
         <input type="password" id="password" placeholder="Пароль" required>
         <button type="submit" id="submitBtn">Войти</button>
     </form>
-    
+
     <div id="adminInfo" class="admin-info" style="display: none;">
         <strong>Вход в админ-панель</strong>
         <p>Для доступа к панели администратора используйте специальные учетные данные.</p>
     </div>
-    
+
     <div class="links">
         <p>Ещё нет аккаунта? <a href="/register.html">Зарегистрироваться</a></p>
     </div>
@@ -122,26 +122,19 @@
             const adminBtn = document.getElementById('adminBtn');
             const loginType = document.getElementById('loginType');
             const adminInfo = document.getElementById('adminInfo');
-            const adminLoginLink = document.getElementById('adminLoginLink');
-            
+
             userBtn.addEventListener('click', function() {
                 userBtn.classList.add('active');
                 adminBtn.classList.remove('active');
                 loginType.value = 'user';
                 adminInfo.style.display = 'none';
             });
-            
+
             adminBtn.addEventListener('click', function() {
                 adminBtn.classList.add('active');
                 userBtn.classList.remove('active');
                 loginType.value = 'admin';
                 adminInfo.style.display = 'block';
-            });
-            
-            adminLoginLink.addEventListener('click', function(e) {
-                e.preventDefault();
-                adminBtn.click();
-                document.getElementById('login').focus();
             });
         });
     </script>

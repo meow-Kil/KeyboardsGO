@@ -1,33 +1,37 @@
 package service
 
 import (
+	"context"
+
 	"github.com/meow-Kil/KeyboardsGO/internal/core/domain"
 	"github.com/meow-Kil/KeyboardsGO/internal/core/ports"
 )
 
-type Keyboard struct{
-	storage ports.Storage
-}
-func NewKeyboard(storage ports.Storage) *Keyboard {
-	return &Keyboard{storage}
-}
-func(a *Keyboard) GetAll() []domain.Keyboard {
-	return a.storage.Get()
-}
-func(a *Keyboard) Get(id uint) *domain.Keyboard {
-	return a.storage.GetById(id)
+type Keyboard struct {
+	storage ports.KeyboardStorage
 }
 
-func(a *Keyboard) New(keyboard domain.Keyboard) *domain.Keyboard {
-	keyboard = a.storage.Add(keyboard)
+func NewKeyboard(storage ports.KeyboardStorage) *Keyboard {
+	return &Keyboard{storage: storage}
+}
+
+func (a *Keyboard) GetAll(ctx context.Context) []domain.Keyboard {
+	return a.storage.Get(ctx)
+}
+
+func (a *Keyboard) Get(ctx context.Context, id uint) *domain.Keyboard {
+	return a.storage.GetById(ctx, id)
+}
+
+func (a *Keyboard) New(ctx context.Context, keyboard domain.Keyboard) *domain.Keyboard {
+	keyboard = a.storage.Add(ctx, keyboard)
 	return &keyboard
 }
 
-
-func(a *Keyboard) Delete(id uint)  {
-	a.storage.Remove(id)
+func (a *Keyboard) Delete(ctx context.Context, id uint) {
+	a.storage.Remove(ctx, id)
 }
 
-func(a *Keyboard) Update(id uint, keyboard domain.Keyboard)  *domain.Keyboard {
-	return a.storage.Update(id,keyboard)
+func (a *Keyboard) Update(ctx context.Context, id uint, keyboard domain.Keyboard) *domain.Keyboard {
+	return a.storage.Update(ctx, id, keyboard)
 }

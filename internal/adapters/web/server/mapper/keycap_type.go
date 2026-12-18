@@ -23,9 +23,5 @@ func FromKeycapTypeDto(kt *dto.KeycapType) *domain.KeycapType {
 }
 
 func ToKeycapTypeDtoList(types []domain.KeycapType) []dto.KeycapType {
-	list := make([]dto.KeycapType, len(types))
-	for i, v := range types {
-		list[i] = *ToKeycapTypeDto(&v)
-	}
-	return list
+	return MapSlice(types, ToKeycapTypeDto)
 }

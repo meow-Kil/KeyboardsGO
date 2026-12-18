@@ -1,19 +1,23 @@
 package ports
 
-import "github.com/meow-Kil/KeyboardsGO/internal/core/domain"
+import (
+	"context"
+
+	"github.com/meow-Kil/KeyboardsGO/internal/core/domain"
+)
 
 type KeyboardService interface {
-	GetAll() []domain.Keyboard
-	Get(id uint) *domain.Keyboard
-	New(keyboard domain.Keyboard) *domain.Keyboard
-	Delete(id uint)
-	Update(id uint, keyboard domain.Keyboard)  *domain.Keyboard
+	GetAll(ctx context.Context) []domain.Keyboard
+	Get(ctx context.Context, id uint) *domain.Keyboard
+	New(ctx context.Context, keyboard domain.Keyboard) *domain.Keyboard
+	Delete(ctx context.Context, id uint)
+	Update(ctx context.Context, id uint, keyboard domain.Keyboard) *domain.Keyboard
 }
 
 type KeycapTypeService interface {
-	GetAll() []domain.KeycapType
-	Get(id uint) *domain.KeycapType
-	Create(kt domain.KeycapType) *domain.KeycapType
-	Update(id uint, kt domain.KeycapType) *domain.KeycapType
-	Delete(id uint)
+	GetAll(ctx context.Context) []domain.KeycapType
+	Get(ctx context.Context, id uint) *domain.KeycapType
+	Create(ctx context.Context, kt domain.KeycapType) *domain.KeycapType
+	Update(ctx context.Context, id uint, kt domain.KeycapType) *domain.KeycapType
+	Delete(ctx context.Context, id uint)
 }

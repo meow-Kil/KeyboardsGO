@@ -12,168 +12,156 @@ func (s *Server) MuxKeyboard() {
 	s.mux.HandleFunc("POST /login", s.handleLogin)
 
 	s.mux.HandleFunc("GET /keyboard", func(w http.ResponseWriter, r *http.Request) {
-		s.writeJson(w, mapper.ToDtoList(s.keyboard.GetAll()))
+		ctx := r.Context()
+		s.writeJson(w, mapper.ToDtoList(s.keyboard.GetAll(ctx)))
 	})
 
 	s.mux.HandleFunc("GET /keyboard/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
 		id := s.parseId(w, r)
 		if id == 0 {
 			return
 		}
-		keyboard := s.keyboard.Get(id)
+		keyboard := s.keyboard.Get(ctx, id)
 		if keyboard == nil {
-			w.WriteHeader(http.StatusNotFound)
-			s.writeJson(w, map[string]interface{}{
-				"success": false,
-				"error": "Клавиатура не найдена",
-			})
+			s.fail(w, http.StatusNotFound, "Клавиатура не найдена")
 			return
 		}
 		s.writeJson(w, mapper.ToDto(keyboard))
 	})
 
 	s.mux.HandleFunc("POST /keyboard", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+
 		if !s.isAdminAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{
-				"success": false,
-				"error":   "Требуется авторизация администратора",
-			})
+			s.fail(w, http.StatusUnauthorized, "Требуется авторизация администратора")
 			return
 		}
-		
+
 		var keyboard dto.Keyboard
 		if err := s.parseObject(w, r, &keyboard); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			s.writeJson(w, map[string]interface{}{
-				"success": false,
-				"error": "Некорректные данные",
-			})
+			s.fail(w, http.StatusBadRequest, "Некорректные данные")
 			return
 		}
-		
-		newKeyboard := s.keyboard.New(*mapper.FromDto(&keyboard))
-		s.writeJson(w, map[string]interface{}{
-			"success": true,
-			"message": "Клавиатура успешно добавлена",
-			"data": mapper.ToDto(newKeyboard),
+
+		newKeyboard := s.keyboard.New(ctx, *mapper.FromDto(&keyboard))
+		s.writeJsonStatus(w, http.StatusCreated, dto.SuccessResponse[*dto.Keyboard]{
+			Success: true,
+			Message: "Клавиатура успешно добавлена",
+			Data:    mapper.ToDto(newKeyboard),
 		})
 	})
 
 	s.mux.HandleFunc("PUT /keyboard/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+
 		if !s.isAdminAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{
-				"success": false,
-				"error":   "Требуется авторизация администратора",
-			})
+			s.fail(w, http.StatusUnauthorized, "Требуется авторизация администратора")
 			return
 		}
-		
+
 		id := s.parseId(w, r)
 		if id == 0 {
 			return
 		}
-		
+
 		var keyboard dto.Keyboard
 		if err := s.parseObject(w, r, &keyboard); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			s.writeJson(w, map[string]interface{}{
-				"success": false,
-				"error": "Некорректные данные",
-			})
+			s.fail(w, http.StatusBadRequest, "Некорректные данные")
 			return
 		}
-		
-		updatedKeyboard := s.keyboard.Update(id, *mapper.FromDto(&keyboard))
-		s.writeJson(w, map[string]interface{}{
-			"success": true,
-			"message": "Клавиатура успешно обновлена",
-			"data": mapper.ToDto(updatedKeyboard),
+
+		updatedKeyboard := s.keyboard.Update(ctx, id, *mapper.FromDto(&keyboard))
+		if updatedKeyboard == nil {
+			s.fail(w, http.StatusNotFound, "Клавиатура не найдена")
+			return
+		}
+		s.writeJson(w, dto.SuccessResponse[*dto.Keyboard]{
+			Success: true,
+			Message: "Клавиатура успешно обновлена",
+			Data:    mapper.ToDto(updatedKeyboard),
 		})
 	})
 
 	s.mux.HandleFunc("DELETE /keyboard/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
+
 		if !s.isAdminAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{
-				"success": false,
-				"error":   "Требуется авторизация администратора",
-			})
+			s.fail(w, http.StatusUnauthorized, "Требуется авторизация администратора")
 			return
 		}
-		
+
 		id := s.parseId(w, r)
 		if id == 0 {
 			return
 		}
-		
-		s.keyboard.Delete(id)
-		s.writeJson(w, map[string]interface{}{
-			"success": true,
-			"message": "Клавиатура успешно удалена",
+
+		if s.keyboard.Get(ctx, id) == nil {
+			s.fail(w, http.StatusNotFound, "Клавиатура не найдена")
+			return
+		}
+
+		s.keyboard.Delete(ctx, id)
+		s.writeJson(w, dto.MessageResponse{
+			Success: true,
+			Message: "Клавиатура успешно удалена",
 		})
 	})
 }
 
 func (s *Server) MuxKeycapType() {
-	
+
 	s.mux.HandleFunc("GET /keycap_types", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
 		if !s.isAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Требуется авторизация"})
+			s.fail(w, http.StatusUnauthorized, "Требуется авторизация")
 			return
 		}
-		types := s.keycapType.GetAll()
+		types := s.keycapType.GetAll(ctx)
 		s.writeJson(w, mapper.ToKeycapTypeDtoList(types))
 	})
 
-
 	s.mux.HandleFunc("GET /keycap_types/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
 		if !s.isAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Требуется авторизация"})
+			s.fail(w, http.StatusUnauthorized, "Требуется авторизация")
 			return
 		}
 		id := s.parseId(w, r)
 		if id == 0 {
 			return
 		}
-		kt := s.keycapType.Get(id)
+		kt := s.keycapType.Get(ctx, id)
 		if kt == nil {
-			w.WriteHeader(http.StatusNotFound)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Тип не найден"})
+			s.fail(w, http.StatusNotFound, "Тип не найден")
 			return
 		}
 		s.writeJson(w, mapper.ToKeycapTypeDto(kt))
 	})
 
-
 	s.mux.HandleFunc("POST /keycap_types", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
 		if !s.isAdminAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Требуются права администратора"})
+			s.fail(w, http.StatusUnauthorized, "Требуются права администратора")
 			return
 		}
 		var req dto.KeycapType
 		if err := s.parseObject(w, r, &req); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Некорректные данные"})
+			s.fail(w, http.StatusBadRequest, "Некорректные данные")
 			return
 		}
-		created := s.keycapType.Create(*mapper.FromKeycapTypeDto(&req))
-		s.writeJson(w, map[string]interface{}{
-			"success": true,
-			"message": "Тип кейкапа добавлен",
-			"data":    mapper.ToKeycapTypeDto(created),
+		created := s.keycapType.Create(ctx, *mapper.FromKeycapTypeDto(&req))
+		s.writeJsonStatus(w, http.StatusCreated, dto.SuccessResponse[*dto.KeycapType]{
+			Success: true,
+			Message: "Тип кейкапа добавлен",
+			Data:    mapper.ToKeycapTypeDto(created),
 		})
 	})
-
 
 	s.mux.HandleFunc("PUT /keycap_types/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
 		if !s.isAdminAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Требуются права администратора"})
+			s.fail(w, http.StatusUnauthorized, "Требуются права администратора")
 			return
 		}
 		id := s.parseId(w, r)
@@ -182,35 +170,39 @@ func (s *Server) MuxKeycapType() {
 		}
 		var req dto.KeycapType
 		if err := s.parseObject(w, r, &req); err != nil {
-			w.WriteHeader(http.StatusBadRequest)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Некорректные данные"})
+			s.fail(w, http.StatusBadRequest, "Некорректные данные")
 			return
 		}
-		updated := s.keycapType.Update(id, *mapper.FromKeycapTypeDto(&req))
+		updated := s.keycapType.Update(ctx, id, *mapper.FromKeycapTypeDto(&req))
 		if updated == nil {
-			w.WriteHeader(http.StatusNotFound)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Тип не найден"})
+			s.fail(w, http.StatusNotFound, "Тип не найден")
 			return
 		}
-		s.writeJson(w, map[string]interface{}{
-			"success": true,
-			"message": "Тип обновлён",
-			"data":    mapper.ToKeycapTypeDto(updated),
+		s.writeJson(w, dto.SuccessResponse[*dto.KeycapType]{
+			Success: true,
+			Message: "Тип обновлён",
+			Data:    mapper.ToKeycapTypeDto(updated),
 		})
 	})
 
-
 	s.mux.HandleFunc("DELETE /keycap_types/{id}", func(w http.ResponseWriter, r *http.Request) {
+		ctx := r.Context()
 		if !s.isAdminAuthorized(r) {
-			w.WriteHeader(http.StatusUnauthorized)
-			s.writeJson(w, map[string]interface{}{"success": false, "error": "Требуются права администратора"})
+			s.fail(w, http.StatusUnauthorized, "Требуются права администратора")
 			return
 		}
 		id := s.parseId(w, r)
 		if id == 0 {
 			return
 		}
-		s.keycapType.Delete(id)
-		s.writeJson(w, map[string]interface{}{"success": true, "message": "Тип удалён"})
+		if s.keycapType.Get(ctx, id) == nil {
+			s.fail(w, http.StatusNotFound, "Тип не найден")
+			return
+		}
+		s.keycapType.Delete(ctx, id)
+		s.writeJson(w, dto.MessageResponse{
+			Success: true,
+			Message: "Тип удалён",
+		})
 	})
 }

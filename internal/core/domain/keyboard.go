@@ -1,18 +1,18 @@
 package domain
 
-type Keyboard struct{
-	Id uint
+type Keyboard struct {
+	Id         uint
 	KeycapType string
-	BaseType string
+	BaseType   string
 	SwitchType string
-	Color string
+	Color      string
 }
 
 type User struct {
-    ID       uint
-    Login    string
-    Password string
-    IsAdmin  bool
+	ID           uint
+	Login        string
+	PasswordHash string
+	IsAdmin      bool
 }
 
 type KeycapType struct {

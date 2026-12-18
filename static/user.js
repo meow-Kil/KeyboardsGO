@@ -7,14 +7,20 @@ document.addEventListener("DOMContentLoaded", () => {
         window.location.href = "/index.html";
         return;
     }
-    
+
+    function getAuthToken() {
+        return localStorage.getItem('authToken');
+    }
 
     async function loadKeyboards() {
         try {
-            const response = await fetch("http://localhost:1000/keyboard");
+            const token = getAuthToken();
+            const response = await fetch("http://localhost:1000/keyboard", {
+                headers: { "Authorization": token ? `Bearer ${token}` : "" }
+            });
             
             if (response.status === 401) {
-                alert("Ошибка авторизации");
+                alert("Сессия истекла. Войдите снова.");
                 localStorage.clear();
                 window.location.href = "/index.html";
                 return;
@@ -41,11 +47,14 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-
     async function loadKeycapTypes() {
         try {
-            const response = await fetch("http://localhost:1000/keycap_types");
+            const token = getAuthToken();
+            const response = await fetch("http://localhost:1000/keycap_types", {
+                headers: { "Authorization": token ? `Bearer ${token}` : "" }
+            });
             if (response.status === 401) {
+                alert("Сессия истекла. Войдите снова.");
                 localStorage.clear();
                 window.location.href = "/index.html";
                 return;
